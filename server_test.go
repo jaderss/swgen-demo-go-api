@@ -1,0 +1,61 @@
+package main
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+)
+
+func call(t *testing.T, method, target, body string) (*httptest.ResponseRecorder, map[string]any) {
+	t.Helper()
+	recorder := httptest.NewRecorder()
+	request := httptest.NewRequest(method, target, strings.NewReader(body))
+	NewServer(SampleCatalog()).ServeHTTP(recorder, request)
+	var decoded map[string]any
+	if err := json.Unmarshal(recorder.Body.Bytes(), &decoded); err != nil {
+		t.Fatalf("%s %s answered a body that is not a JSON object: %q", method, target, recorder.Body.String())
+	}
+	return recorder, decoded
+}
+
+func TestHealth(t *testing.T) {
+	recorder, body := call(t, http.MethodGet, "/health", "")
+	if recorder.Code != http.StatusOK || body["status"] != "UP" {
+		t.Fatalf("got %d %v", recorder.Code, body)
+	}
+}
+
+func TestGetProduct(t *testing.T) {
+	recorder, body := call(t, http.MethodGet, "/products/2", "")
+	if recorder.Code != http.StatusOK || body["name"] != "Fountain pen" || body["priceCents"] != 3200.0 {
+		t.Fatalf("got %d %v", recorder.Code, body)
+	}
+}
+
+func TestProductsRefusesPageZero(t *testing.T) {
+	recorder, _ := call(t, http.MethodGet, "/products?page=0", "")
+	if recorder.Code != http.StatusBadRequest {
+		t.Fatalf("got %d, want 400", recorder.Code)
+	}
+}
+
+func TestQuoteAnswersEveryAmount(t *testing.T) {
+	recorder, body := call(t, http.MethodPost, "/cart/quote", `{"items":[{"productId":1,"quantity":2}]}`)
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("got %d %v", recorder.Code, body)
+	}
+	for _, key := range []string{"subtotalCents", "discountCents", "taxCents", "totalCents"} {
+		if _, ok := body[key]; !ok {
+			t.Fatalf("the quote has no %s: %v", key, body)
+		}
+	}
+}
+
+func TestQuoteRefusesAnUnknownProduct(t *testing.T) {
+	recorder, body := call(t, http.MethodPost, "/cart/quote", `{"items":[{"productId":42,"quantity":1}]}`)
+	if recorder.Code != http.StatusUnprocessableEntity || body["error"] != "product 42 does not exist" {
+		t.Fatalf("got %d %v", recorder.Code, body)
+	}
+}
