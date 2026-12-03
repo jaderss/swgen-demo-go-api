@@ -44,7 +44,7 @@ func (c *Catalog) Find(id int) (Product, bool) {
 
 // Page returns one page of products. Pages start at 1.
 func (c *Catalog) Page(page, size int) []Product {
-	start := (page - 1) * size
+	start := page * size
 	if start >= len(c.products) {
 		return []Product{}
 	}
