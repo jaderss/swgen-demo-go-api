@@ -1,0 +1,7 @@
+.git
+.github
+.idea
+*_test.go
+README.md
+store-api
+swgen-demo-go-api
