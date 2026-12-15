@@ -28,6 +28,9 @@ func NewServer(catalog *Catalog) http.Handler {
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "UP"})
 	})
+	mux.HandleFunc("GET /version", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, http.StatusOK, map[string]string{"name": "swgen-demo-go-api", "version": "1.0.0"})
+	})
 	mux.HandleFunc("GET /products", func(w http.ResponseWriter, r *http.Request) {
 		page, err := queryInt(r, "page", 1)
 		if err != nil || page < 1 {

@@ -18,6 +18,7 @@ Every answer is JSON. Prices and amounts are in cents. Errors answer `{"error": 
 | Endpoint | Answer |
 |---|---|
 | `GET /health` | `{"status":"UP"}` |
+| `GET /version` | `{"name":"swgen-demo-go-api","version":"1.0.0"}` |
 | `GET /products?page=1&size=10` | `{"items":[...],"page":1,"size":10,"total":5}`. Pages start at 1, size goes from 1 to 50, a page past the end has no items |
 | `GET /products/{id}` | The product, or 404 when there is no product with that id |
 | `POST /cart/quote` | Prices a cart such as `{"items":[{"productId":5,"quantity":1}],"coupon":"SAVE5"}` and answers `subtotalCents`, `discountCents`, `taxCents` and `totalCents`. An empty cart, an unknown product, a quantity below 1 or an unknown coupon answers 422 |
