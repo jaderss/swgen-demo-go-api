@@ -41,6 +41,13 @@ func TestGetProduct(t *testing.T) {
 	}
 }
 
+func TestProductCount(t *testing.T) {
+	recorder, body := call(t, http.MethodGet, "/products/count", "")
+	if recorder.Code != http.StatusOK || body["count"] != 5.0 {
+		t.Fatalf("got %d %v, want 200 and count 5", recorder.Code, body)
+	}
+}
+
 func TestProductsRefusesPageZero(t *testing.T) {
 	recorder, _ := call(t, http.MethodGet, "/products?page=0", "")
 	if recorder.Code != http.StatusBadRequest {
