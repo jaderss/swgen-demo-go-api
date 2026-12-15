@@ -27,6 +27,13 @@ func TestHealth(t *testing.T) {
 	}
 }
 
+func TestVersion(t *testing.T) {
+	recorder, body := call(t, http.MethodGet, "/version", "")
+	if recorder.Code != http.StatusOK || body["name"] != "swgen-demo-go-api" || body["version"] != "1.0.0" {
+		t.Fatalf("got %d %v", recorder.Code, body)
+	}
+}
+
 func TestGetProduct(t *testing.T) {
 	recorder, body := call(t, http.MethodGet, "/products/2", "")
 	if recorder.Code != http.StatusOK || body["name"] != "Fountain pen" || body["priceCents"] != 3200.0 {
