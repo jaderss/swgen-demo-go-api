@@ -44,6 +44,9 @@ func NewServer(catalog *Catalog) http.Handler {
 		}
 		writeJSON(w, http.StatusOK, ProductPage{Items: catalog.Page(page, size), Page: page, Size: size, Total: catalog.Len()})
 	})
+	mux.HandleFunc("GET /products/count", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, http.StatusOK, map[string]int{"count": catalog.Len()})
+	})
 	mux.HandleFunc("GET /products/{id}", func(w http.ResponseWriter, r *http.Request) {
 		id, err := strconv.Atoi(r.PathValue("id"))
 		if err != nil {
