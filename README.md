@@ -18,6 +18,7 @@ Every answer is JSON. Prices and amounts are in cents. Errors answer `{"error": 
 | Endpoint | Answer |
 |---|---|
 | `GET /health` | `{"status":"UP"}` |
+| `GET /ping` | `{"status":"ok"}` |
 | `GET /version` | `{"name":"swgen-demo-go-api","version":"1.0.0"}` |
 | `GET /products?page=1&size=10` | `{"items":[...],"page":1,"size":10,"total":5}`. Pages start at 1, size goes from 1 to 50, a page past the end has no items |
 | `GET /products/count` | `{"count":5}` |
