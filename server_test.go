@@ -27,6 +27,13 @@ func TestHealth(t *testing.T) {
 	}
 }
 
+func TestPing(t *testing.T) {
+	recorder, body := call(t, http.MethodGet, "/ping", "")
+	if recorder.Code != http.StatusOK || body["status"] != "ok" {
+		t.Fatalf("got %d %v", recorder.Code, body)
+	}
+}
+
 func TestVersion(t *testing.T) {
 	recorder, body := call(t, http.MethodGet, "/version", "")
 	if recorder.Code != http.StatusOK || body["name"] != "swgen-demo-go-api" || body["version"] != "1.0.0" {
