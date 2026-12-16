@@ -40,3 +40,33 @@ jobs:
           platforms: linux/amd64,linux/arm64
           push: true
           tags: ghcr.io/${{ github.repository }}:${{ github.sha }}
+
+  deploy:
+    if: github.event_name == 'push'
+    needs: image
+    runs-on: ubuntu-latest
+    environment: demo
+    concurrency:
+      group: deploy-demo
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: jaderss/swgen-gitops
+          token: ${{ secrets.GITOPS_TOKEN }}
+          path: gitops
+      - name: Set the image tag in the GitOps repository
+        working-directory: gitops
+        env:
+          SHA: ${{ github.sha }}
+        run: |
+          file=apps/swgen-demo-go-api/kustomization.yaml
+          yq -i '.images[0].newTag = strenv(SHA)' "$file"
+          if git diff --quiet; then
+            echo "Already deployed as $SHA"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Deploy swgen-demo-go-api as $SHA"
+          git push
