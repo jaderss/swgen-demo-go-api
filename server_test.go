@@ -27,6 +27,13 @@ func TestHealth(t *testing.T) {
 	}
 }
 
+func TestReady(t *testing.T) {
+	recorder, body := call(t, http.MethodGet, "/ready", "")
+	if recorder.Code != http.StatusOK || body["ready"] != true {
+		t.Fatalf("got %d %v", recorder.Code, body)
+	}
+}
+
 func TestPing(t *testing.T) {
 	recorder, body := call(t, http.MethodGet, "/ping", "")
 	if recorder.Code != http.StatusOK || body["status"] != "ok" {
