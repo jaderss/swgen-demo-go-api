@@ -38,6 +38,7 @@ func NewServer(catalog *Catalog) http.Handler {
 		writeJSON(w, http.StatusOK, map[string]string{"name": "swgen-demo-go-api", "version": "1.0.0"})
 	})
 	mux.HandleFunc("GET /products", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "public, max-age=60")
 		page, err := queryInt(r, "page", 1)
 		if err != nil || page < 1 {
 			writeJSON(w, http.StatusBadRequest, errorBody{"page must be a whole number from 1"})
