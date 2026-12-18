@@ -69,6 +69,29 @@ func TestProductsRefusesPageZero(t *testing.T) {
 	}
 }
 
+func TestProductsSetsCacheControl(t *testing.T) {
+	tests := []struct {
+		name   string
+		target string
+		status int
+	}{
+		{name: "success", target: "/products", status: http.StatusOK},
+		{name: "validation error", target: "/products?page=0", status: http.StatusBadRequest},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			recorder, _ := call(t, http.MethodGet, test.target, "")
+			if recorder.Code != test.status {
+				t.Fatalf("got status %d, want %d", recorder.Code, test.status)
+			}
+			if got := recorder.Header().Get("Cache-Control"); got != "public, max-age=60" {
+				t.Fatalf("got Cache-Control %q, want %q", got, "public, max-age=60")
+			}
+		})
+	}
+}
+
 func TestQuoteAnswersEveryAmount(t *testing.T) {
 	recorder, body := call(t, http.MethodPost, "/cart/quote", `{"items":[{"productId":1,"quantity":2}]}`)
 	if recorder.Code != http.StatusOK {
