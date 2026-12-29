@@ -34,6 +34,16 @@ func TestReady(t *testing.T) {
 	}
 }
 
+func TestLive(t *testing.T) {
+	recorder, body := call(t, http.MethodGet, "/live", "")
+	if recorder.Code != http.StatusOK || body["live"] != true {
+		t.Fatalf("got %d %v", recorder.Code, body)
+	}
+	if got := recorder.Header().Get("Content-Type"); got != "application/json" {
+		t.Fatalf("got Content-Type %q, want %q", got, "application/json")
+	}
+}
+
 func TestPing(t *testing.T) {
 	recorder, body := call(t, http.MethodGet, "/ping", "")
 	if recorder.Code != http.StatusOK || body["status"] != "ok" {
