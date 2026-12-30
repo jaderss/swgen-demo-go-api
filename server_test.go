@@ -79,6 +79,52 @@ func TestProductsRefusesPageZero(t *testing.T) {
 	}
 }
 
+func TestProductsFiltersMaxPriceBeforePagination(t *testing.T) {
+	catalog := NewCatalog(
+		Product{ID: 1, Name: "Notebook", PriceCents: 450},
+		Product{ID: 2, Name: "Backpack", PriceCents: 7550},
+		Product{ID: 3, Name: "Desk lamp", PriceCents: 3200},
+		Product{ID: 4, Name: "Headphones", PriceCents: 4999},
+	)
+	recorder := httptest.NewRecorder()
+	request := httptest.NewRequest(http.MethodGet, "/products?maxPrice=5000&page=2&size=1", nil)
+	NewServer(catalog).ServeHTTP(recorder, request)
+	var body map[string]any
+	if err := json.Unmarshal(recorder.Body.Bytes(), &body); err != nil {
+		t.Fatalf("response body is not a JSON object: %q", recorder.Body.String())
+	}
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("got status %d, want 200: %v", recorder.Code, body)
+	}
+	if body["total"] != 3.0 {
+		t.Fatalf("got total %v, want 3", body["total"])
+	}
+	items, ok := body["items"].([]any)
+	if !ok || len(items) != 1 {
+		t.Fatalf("got items %v, want one product", body["items"])
+	}
+	item, ok := items[0].(map[string]any)
+	if !ok || item["id"] != 3.0 {
+		t.Fatalf("got item %v, want product ID 3", items[0])
+	}
+}
+
+func TestProductsRejectsInvalidMaxPrice(t *testing.T) {
+	for _, target := range []string{
+		"/products?maxPrice=",
+		"/products?maxPrice=-1",
+		"/products?maxPrice=1.5",
+		"/products?maxPrice=abc",
+	} {
+		t.Run(target, func(t *testing.T) {
+			recorder, _ := call(t, http.MethodGet, target, "")
+			if recorder.Code != http.StatusBadRequest {
+				t.Fatalf("got status %d, want 400", recorder.Code)
+			}
+		})
+	}
+}
+
 func TestProductsSetsCacheControl(t *testing.T) {
 	tests := []struct {
 		name   string

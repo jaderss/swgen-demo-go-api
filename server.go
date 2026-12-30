@@ -52,7 +52,20 @@ func NewServer(catalog *Catalog) http.Handler {
 			writeJSON(w, http.StatusBadRequest, errorBody{fmt.Sprintf("size must be between 1 and %d", maxPageSize)})
 			return
 		}
-		writeJSON(w, http.StatusOK, ProductPage{Items: catalog.Page(page, size), Page: page, Size: size, Total: catalog.Len()})
+		products := catalog
+		if values, supplied := r.URL.Query()["maxPrice"]; supplied {
+			if len(values) != 1 || values[0] == "" {
+				writeJSON(w, http.StatusBadRequest, errorBody{"maxPrice must be a whole number from 0"})
+				return
+			}
+			maxPrice, err := strconv.ParseInt(values[0], 10, 64)
+			if err != nil || maxPrice < 0 {
+				writeJSON(w, http.StatusBadRequest, errorBody{"maxPrice must be a whole number from 0"})
+				return
+			}
+			products = catalog.FilterByMaxPrice(maxPrice)
+		}
+		writeJSON(w, http.StatusOK, ProductPage{Items: products.Page(page, size), Page: page, Size: size, Total: products.Len()})
 	})
 	mux.HandleFunc("GET /products/count", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]int{"count": catalog.Len()})
