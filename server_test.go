@@ -10,9 +10,14 @@ import (
 
 func call(t *testing.T, method, target, body string) (*httptest.ResponseRecorder, map[string]any) {
 	t.Helper()
+	return callWithCatalog(t, SampleCatalog(), method, target, body)
+}
+
+func callWithCatalog(t *testing.T, catalog *Catalog, method, target, body string) (*httptest.ResponseRecorder, map[string]any) {
+	t.Helper()
 	recorder := httptest.NewRecorder()
 	request := httptest.NewRequest(method, target, strings.NewReader(body))
-	NewServer(SampleCatalog()).ServeHTTP(recorder, request)
+	NewServer(catalog).ServeHTTP(recorder, request)
 	var decoded map[string]any
 	if err := json.Unmarshal(recorder.Body.Bytes(), &decoded); err != nil {
 		t.Fatalf("%s %s answered a body that is not a JSON object: %q", method, target, recorder.Body.String())
@@ -76,6 +81,81 @@ func TestProductsRefusesPageZero(t *testing.T) {
 	recorder, _ := call(t, http.MethodGet, "/products?page=0", "")
 	if recorder.Code != http.StatusBadRequest {
 		t.Fatalf("got %d, want 400", recorder.Code)
+	}
+}
+
+func TestProductsSortByPricePreservesDefaultCatalogOrder(t *testing.T) {
+	catalog := NewCatalog(
+		Product{ID: 1, Name: "Three hundred", PriceCents: 300},
+		Product{ID: 2, Name: "One hundred", PriceCents: 100},
+		Product{ID: 3, Name: "Two hundred", PriceCents: 200},
+		Product{ID: 4, Name: "Four hundred", PriceCents: 400},
+	)
+	tests := []struct {
+		name   string
+		target string
+		want   []int
+	}{
+		{name: "default order", target: "/products", want: []int{1, 2, 3, 4}},
+		{name: "price order", target: "/products?sort=price", want: []int{2, 3, 1, 4}},
+		{name: "default order after sorting", target: "/products", want: []int{1, 2, 3, 4}},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			recorder, body := callWithCatalog(t, catalog, http.MethodGet, test.target, "")
+			if recorder.Code != http.StatusOK {
+				t.Fatalf("got status %d, want 200: %v", recorder.Code, body)
+			}
+			assertProductIDs(t, body, test.want...)
+		})
+	}
+}
+
+func TestProductsRejectsInvalidSort(t *testing.T) {
+	for _, target := range []string{
+		"/products?sort=",
+		"/products?sort=id",
+		"/products?sort=Price",
+		"/products?sort=price&sort=price",
+	} {
+		t.Run(target, func(t *testing.T) {
+			recorder, _ := call(t, http.MethodGet, target, "")
+			if recorder.Code != http.StatusBadRequest {
+				t.Fatalf("got status %d, want 400", recorder.Code)
+			}
+		})
+	}
+}
+
+func TestProductsSortByPriceWithMaxPriceBeforePagination(t *testing.T) {
+	catalog := NewCatalog(
+		Product{ID: 1, Name: "Three hundred", PriceCents: 300},
+		Product{ID: 2, Name: "One hundred", PriceCents: 100},
+		Product{ID: 3, Name: "Two hundred", PriceCents: 200},
+		Product{ID: 4, Name: "Four hundred", PriceCents: 400},
+	)
+	recorder, body := callWithCatalog(t, catalog, http.MethodGet, "/products?sort=price&maxPrice=300&page=2&size=1", "")
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("got status %d, want 200: %v", recorder.Code, body)
+	}
+	if body["total"] != 3.0 {
+		t.Fatalf("got total %v, want 3", body["total"])
+	}
+	assertProductIDs(t, body, 3)
+}
+
+func assertProductIDs(t *testing.T, body map[string]any, want ...int) {
+	t.Helper()
+	items, ok := body["items"].([]any)
+	if !ok || len(items) != len(want) {
+		t.Fatalf("got items %v, want product IDs %v", body["items"], want)
+	}
+	for i, item := range items {
+		product, ok := item.(map[string]any)
+		if !ok || product["id"] != float64(want[i]) {
+			t.Fatalf("got item %v at index %d, want product ID %d", item, i, want[i])
+		}
 	}
 }
 
