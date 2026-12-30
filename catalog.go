@@ -52,6 +52,17 @@ func (c *Catalog) Page(page, size int) []Product {
 	return c.products[start:end]
 }
 
+// FilterByMaxPrice returns a catalog containing products priced at or below maxPrice.
+func (c *Catalog) FilterByMaxPrice(maxPrice int64) *Catalog {
+	filtered := make([]Product, 0, len(c.products))
+	for _, product := range c.products {
+		if product.PriceCents <= maxPrice {
+			filtered = append(filtered, product)
+		}
+	}
+	return &Catalog{products: filtered}
+}
+
 // Len is the number of products.
 func (c *Catalog) Len() int {
 	return len(c.products)
