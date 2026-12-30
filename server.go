@@ -52,6 +52,14 @@ func NewServer(catalog *Catalog) http.Handler {
 			writeJSON(w, http.StatusBadRequest, errorBody{fmt.Sprintf("size must be between 1 and %d", maxPageSize)})
 			return
 		}
+		sortByPrice := false
+		if values, supplied := r.URL.Query()["sort"]; supplied {
+			if len(values) != 1 || values[0] != "price" {
+				writeJSON(w, http.StatusBadRequest, errorBody{"sort must be price"})
+				return
+			}
+			sortByPrice = true
+		}
 		products := catalog
 		if values, supplied := r.URL.Query()["maxPrice"]; supplied {
 			if len(values) != 1 || values[0] == "" {
@@ -64,6 +72,9 @@ func NewServer(catalog *Catalog) http.Handler {
 				return
 			}
 			products = catalog.FilterByMaxPrice(maxPrice)
+		}
+		if sortByPrice {
+			products = products.SortByPriceCents()
 		}
 		writeJSON(w, http.StatusOK, ProductPage{Items: products.Page(page, size), Page: page, Size: size, Total: products.Len()})
 	})

@@ -63,6 +63,15 @@ func (c *Catalog) FilterByMaxPrice(maxPrice int64) *Catalog {
 	return &Catalog{products: filtered}
 }
 
+// SortByPriceCents returns a catalog ordered by ascending price without changing the original.
+func (c *Catalog) SortByPriceCents() *Catalog {
+	sorted := append([]Product(nil), c.products...)
+	sort.SliceStable(sorted, func(i, j int) bool {
+		return sorted[i].PriceCents < sorted[j].PriceCents
+	})
+	return &Catalog{products: sorted}
+}
+
 // Len is the number of products.
 func (c *Catalog) Len() int {
 	return len(c.products)

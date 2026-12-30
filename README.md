@@ -22,7 +22,7 @@ Every answer is JSON. Prices and amounts are in cents. Errors answer `{"error": 
 | `GET /live` | `{"live":true}` |
 | `GET /ping` | `{"status":"ok"}` |
 | `GET /version` | `{"name":"swgen-demo-go-api","version":"1.0.0"}` |
-| `GET /products?page=1&size=10&maxPrice=5000` | `{"items":[...],"page":1,"size":10,"total":5}`. Pages start at 1, size goes from 1 to 50, and a page past the end has no items. Optional `maxPrice` is a non-negative whole number of cents; only products at or below it are included, and `total` counts those matches before pagination. An empty or invalid value answers 400 |
+| `GET /products?page=1&size=10&maxPrice=5000&sort=price` | `{"items":[...],"page":1,"size":10,"total":5}`. Pages start at 1, size goes from 1 to 50, and a page past the end has no items. Optional `maxPrice` is a non-negative whole number of cents; only products at or below it are included, and `total` counts those matches before pagination. Optional `sort=price` orders matches by ascending price before pagination; without `sort`, products remain in ascending ID order. Any supplied sort value other than `price`, including an empty value, answers 400. An empty or invalid `maxPrice` value also answers 400 |
 | `GET /products/count` | `{"count":5}` |
 | `GET /products/{id}` | The product, or 404 when there is no product with that id |
 | `POST /cart/quote` | Prices a cart such as `{"items":[{"productId":5,"quantity":1}],"coupon":"SAVE5"}` and answers `subtotalCents`, `discountCents`, `taxCents` and `totalCents`. An empty cart, an unknown product, a quantity below 1 or an unknown coupon answers 422 |
