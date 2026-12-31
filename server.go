@@ -73,6 +73,18 @@ func NewServer(catalog *Catalog) http.Handler {
 			}
 			products = catalog.FilterByMaxPrice(maxPrice)
 		}
+		if values, supplied := r.URL.Query()["minPrice"]; supplied {
+			if len(values) != 1 || values[0] == "" {
+				writeJSON(w, http.StatusBadRequest, errorBody{"minPrice must be a whole number from 0"})
+				return
+			}
+			minPrice, err := strconv.ParseInt(values[0], 10, 64)
+			if err != nil || minPrice < 0 {
+				writeJSON(w, http.StatusBadRequest, errorBody{"minPrice must be a whole number from 0"})
+				return
+			}
+			products = products.FilterByMinPrice(minPrice)
+		}
 		if sortByPrice {
 			products = products.SortByPriceCents()
 		}

@@ -63,6 +63,17 @@ func (c *Catalog) FilterByMaxPrice(maxPrice int64) *Catalog {
 	return &Catalog{products: filtered}
 }
 
+// FilterByMinPrice returns a catalog containing products priced at or above minPrice.
+func (c *Catalog) FilterByMinPrice(minPrice int64) *Catalog {
+	filtered := make([]Product, 0, len(c.products))
+	for _, product := range c.products {
+		if product.PriceCents >= minPrice {
+			filtered = append(filtered, product)
+		}
+	}
+	return &Catalog{products: filtered}
+}
+
 // SortByPriceCents returns a catalog ordered by ascending price without changing the original.
 func (c *Catalog) SortByPriceCents() *Catalog {
 	sorted := append([]Product(nil), c.products...)
