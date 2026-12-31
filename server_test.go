@@ -189,6 +189,43 @@ func TestProductsFiltersMaxPriceBeforePagination(t *testing.T) {
 	}
 }
 
+func TestProductsFiltersMinPriceBeforeSortingAndPagination(t *testing.T) {
+	catalog := NewCatalog(
+		Product{ID: 1, Name: "One thousand", PriceCents: 1000},
+		Product{ID: 2, Name: "Two thousand", PriceCents: 2000},
+		Product{ID: 3, Name: "Fifteen hundred", PriceCents: 1500},
+		Product{ID: 4, Name: "Three thousand", PriceCents: 3000},
+	)
+	recorder, body := callWithCatalog(t, catalog, http.MethodGet, "/products?minPrice=1000&maxPrice=2000&sort=price&page=2&size=1", "")
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("got status %d, want 200: %v", recorder.Code, body)
+	}
+	if body["total"] != 3.0 {
+		t.Fatalf("got total %v, want 3", body["total"])
+	}
+	assertProductIDs(t, body, 3)
+}
+
+func TestProductsRejectsInvalidMinPrice(t *testing.T) {
+	for _, target := range []string{
+		"/products?minPrice=",
+		"/products?minPrice=-1",
+		"/products?minPrice=1.5",
+		"/products?minPrice=abc",
+		"/products?minPrice=1000&minPrice=2000",
+	} {
+		t.Run(target, func(t *testing.T) {
+			recorder, body := call(t, http.MethodGet, target, "")
+			if recorder.Code != http.StatusBadRequest {
+				t.Fatalf("got status %d, want 400", recorder.Code)
+			}
+			if body["error"] != "minPrice must be a whole number from 0" {
+				t.Fatalf("got error %v, want minPrice validation error", body["error"])
+			}
+		})
+	}
+}
+
 func TestProductsRejectsInvalidMaxPrice(t *testing.T) {
 	for _, target := range []string{
 		"/products?maxPrice=",
