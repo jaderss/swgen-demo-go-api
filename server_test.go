@@ -275,6 +275,9 @@ func TestQuoteAnswersEveryAmount(t *testing.T) {
 			t.Fatalf("the quote has no %s: %v", key, body)
 		}
 	}
+	if got, ok := body["itemCount"].(float64); !ok || got != 2 {
+		t.Fatalf("got itemCount %v, want 2", body["itemCount"])
+	}
 }
 
 func TestQuoteRefusesAnUnknownProduct(t *testing.T) {

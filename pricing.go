@@ -29,6 +29,7 @@ type QuoteRequest struct {
 
 // Quote is the price breakdown of a cart, in cents.
 type Quote struct {
+	ItemCount     int   `json:"itemCount"`
 	SubtotalCents int64 `json:"subtotalCents"`
 	DiscountCents int64 `json:"discountCents"`
 	TaxCents      int64 `json:"taxCents"`
@@ -50,6 +51,7 @@ func PriceCart(catalog *Catalog, req QuoteRequest) (Quote, error) {
 		return Quote{}, &ValidationError{"the cart is empty"}
 	}
 	var subtotal int64
+	var itemCount int
 	for _, item := range req.Items {
 		if item.Quantity <= 0 {
 			return Quote{}, &ValidationError{fmt.Sprintf("quantity for product %d must be at least 1", item.ProductID)}
@@ -59,6 +61,7 @@ func PriceCart(catalog *Catalog, req QuoteRequest) (Quote, error) {
 			return Quote{}, &ValidationError{fmt.Sprintf("product %d does not exist", item.ProductID)}
 		}
 		subtotal += product.PriceCents * int64(item.Quantity)
+		itemCount += item.Quantity
 	}
 
 	var discount int64
@@ -76,6 +79,7 @@ func PriceCart(catalog *Catalog, req QuoteRequest) (Quote, error) {
 	taxable := subtotal - discount
 	tax := roundPercent(taxable, taxPercent)
 	return Quote{
+		ItemCount:     itemCount,
 		SubtotalCents: subtotal,
 		DiscountCents: discount,
 		TaxCents:      tax,
