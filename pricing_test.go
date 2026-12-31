@@ -17,7 +17,7 @@ func TestPriceCartBelowTheDiscount(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := Quote{SubtotalCents: 900, DiscountCents: 0, TaxCents: 72, TotalCents: 972}
+	want := Quote{ItemCount: 2, SubtotalCents: 900, DiscountCents: 0, TaxCents: 72, TotalCents: 972}
 	if quote != want {
 		t.Fatalf("got %+v, want %+v", quote, want)
 	}
@@ -31,7 +31,7 @@ func TestPriceCartWithVolumeDiscountAndCoupon(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := Quote{SubtotalCents: 13350, DiscountCents: 1835, TaxCents: 921, TotalCents: 12436}
+	want := Quote{ItemCount: 2, SubtotalCents: 13350, DiscountCents: 1835, TaxCents: 921, TotalCents: 12436}
 	if quote != want {
 		t.Fatalf("got %+v, want %+v", quote, want)
 	}
